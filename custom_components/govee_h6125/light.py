@@ -22,7 +22,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import GoveeConfigEntry
 from . import protocol as p
 from .const import MUSIC_PREFIX
-from .device import GoveeH6125
+from .device import GoveeH6125, Segment
 from .entity import GoveeEntity
 from .scenes import load_scenes
 
@@ -188,6 +188,12 @@ class GoveeSegment(_GoveeLight):
         self._attr_translation_placeholders = {"number": str(index + 1)}
 
     @property
+    def _shown(self) -> Segment | None:
+        """What the segment shows; unknown during an effect, else Home Assistant would skip restoring its colour."""
+        state = self.device.state
+        return state.segments[self._index] if state.mode == p.MODE_STATIC else None
+
+    @property
     def is_on(self) -> bool:
         state = self.device.state
         segment = state.segments[self._index]
@@ -196,12 +202,12 @@ class GoveeSegment(_GoveeLight):
 
     @property
     def brightness(self) -> int | None:
-        segment = self.device.state.segments[self._index]
+        segment = self._shown
         return round(segment.brightness * 255 / 100) if segment else None
 
     @property
     def rgb_color(self) -> p.Rgb | None:
-        segment = self.device.state.segments[self._index]
+        segment = self._shown
         return segment.rgb if segment else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:

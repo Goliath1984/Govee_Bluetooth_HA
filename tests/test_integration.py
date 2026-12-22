@@ -14,6 +14,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.govee_h6125 import protocol as p
@@ -181,3 +182,24 @@ async def test_several_segments_at_once(hass, entry, lamp) -> None:
     await call(hass, LIGHT, "turn_off", group)
     assert not lamp.on and all(segment[1:] == [0, 0, 0] for segment in lamp.segments)
     assert hass.states.get(STRIP).state == "off"
+
+
+async def test_saved_colours_come_back(hass, entry, lamp) -> None:
+    """A Home Assistant scene of the segments restores them after an effect, and from a dark strip."""
+    segments = [f"light.vitrine_segment_{n}" for n in range(1, 16)]
+    assert await async_setup_component(hass, "scene", {})
+    colors = [[0, 255, 0]] * 3 + [[0, 0, 255]] * 4 + [[128, 0, 255]] * 4 + [[255, 128, 0]] * 4
+    await call(hass, DOMAIN, "set_segments", STRIP, colors=colors)
+    await hass.services.async_call("scene", "create", {"scene_id": "x", "snapshot_entities": segments}, blocking=True)
+
+    async def restored() -> bool:
+        lamp.sent.clear()
+        await call(hass, "scene", "turn_on", "scene.x")
+        return lamp.on and lamp.mode[0] == p.MODE_STATIC and [list(s[1:]) for s in lamp.segments] == colors
+
+    await call(hass, LIGHT, "turn_on", STRIP, rgb_color=[255, 0, 0])
+    assert await restored(), "after another colour"
+    await call(hass, LIGHT, "turn_off", STRIP)
+    assert await restored(), "after off"
+    await call(hass, LIGHT, "turn_on", STRIP, effect="Sunrise")
+    assert await restored(), "after an effect"

@@ -2,7 +2,7 @@
 
 Steuert den Govee-LED-Streifen H6125 direkt über Bluetooth – ohne Cloud und ohne Govee-Konto.
 
-> **Stand:** Version 0.1.2, getestet gegen Home Assistant 2026.10 mit einem simulierten Streifen. Der Test an einem
+> **Stand:** Version 0.1.3, getestet gegen Home Assistant 2026.10 mit einem simulierten Streifen. Der Test an einem
 > echten H6125 steht noch aus. Ausgelegt auf Hardware 3.x (z. B. 3.01.10 mit Firmware 3.04.37).
 
 ## Funktionen
@@ -58,6 +58,33 @@ data:
   colors: [[255, 80, 0], [120, 0, 255]]
   speed: 60
 ```
+
+```yaml
+# Feste Farbkombination: eine Farbe je Segment, beginnend am Controller
+action: govee_h6125.set_segments
+target:
+  entity_id: light.vitrine
+data:
+  colors:
+    - [98, 255, 62]  # Segmente 1–3
+    - [98, 255, 62]
+    - [98, 255, 62]
+    - [43, 48, 255]  # Segmente 4–7
+    - [43, 48, 255]
+    - [43, 48, 255]
+    - [43, 48, 255]
+    - [139, 0, 255]  # Segmente 8–11
+    - [139, 0, 255]
+    - [139, 0, 255]
+    - [139, 0, 255]
+    - [255, 127, 0]  # Segmente 12–15
+    - [255, 127, 0]
+    - [255, 127, 0]
+    - [255, 127, 0]
+```
+
+Farbkombinationen lassen sich auch ohne YAML als Home-Assistant-Szene speichern. Nimm dafür nur die 15 Segmente auf,
+nicht den ganzen Streifen.
 
 Der Effekt `off` beendet Szene oder Musik und stellt die letzte Farbe wieder her. Mit dem Schalter
 **Bluetooth-Verbindung** gibst du den Streifen für die Govee-App frei.
