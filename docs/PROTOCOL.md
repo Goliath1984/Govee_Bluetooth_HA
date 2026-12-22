@@ -7,6 +7,11 @@ H6125 mit Hardware 1.x sprechen einen anderen Dialekt, den diese Integration nic
 verwandter Modelle. Die Zuordnung zu Hardware 3.01.10 ist daraus abgeleitet und noch nicht an einem echten Gerät
 bestätigt.
 
+**Abgleich mit der Govee-App 7.8.12:** Der Programmcode der App ist verschlüsselt (Packer „Virbox“) und wurde nicht
+ausgewertet. Die offen beiliegenden Daten bestätigen 50 Licht-ICs für das H6125 sowie alle 90 Szenen, für die die App
+eine eigene H6125-Variante mitbringt: Code, Typ und Inhalt sind bytegleich mit `scenes.json`. Die Befehle selbst
+lassen sich daraus nicht bestätigen.
+
 ## Verbindung
 
 | Zweck | UUID |
