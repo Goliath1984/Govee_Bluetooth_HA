@@ -22,7 +22,7 @@ from custom_components.govee_h6125.diagnostics import async_get_config_entry_dia
 
 from .conftest import ADDRESS, NAME
 
-STRIP = "light.ilija_vitrine"
+STRIP = "light.vitrine"
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +36,7 @@ async def _bluetooth(hass, enable_bluetooth, ble_device):
 
 @pytest.fixture
 async def entry(hass, lamp):
-    entry = MockConfigEntry(domain=DOMAIN, title="Ilija Vitrine", unique_id=ADDRESS, data={CONF_ADDRESS: ADDRESS})
+    entry = MockConfigEntry(domain=DOMAIN, title="Vitrine", unique_id=ADDRESS, data={CONF_ADDRESS: ADDRESS})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -59,7 +59,7 @@ async def test_entities(hass, entry) -> None:
     assert state.attributes["brightness"] == 102
     assert state.attributes["effect"] == "off"
     assert len(state.attributes["effect_list"]) == 1 + 11 + 240
-    assert hass.states.get("light.ilija_vitrine_segment_15").state == "on"
+    assert hass.states.get("light.vitrine_segment_15").state == "on"
 
 
 async def test_strip_controls(hass, entry, lamp) -> None:
@@ -79,14 +79,14 @@ async def test_strip_controls(hass, entry, lamp) -> None:
 
 
 async def test_segment_and_settings(hass, entry, lamp) -> None:
-    await call(hass, LIGHT, "turn_on", "light.ilija_vitrine_segment_2", rgb_color=[0, 255, 0])
+    await call(hass, LIGHT, "turn_on", "light.vitrine_segment_2", rgb_color=[0, 255, 0])
     assert lamp.segments[1] == [100, 0, 255, 0] and lamp.segments[0] == [100, 255, 0, 0]
-    await call(hass, LIGHT, "turn_off", "light.ilija_vitrine_segment_2")
-    assert hass.states.get("light.ilija_vitrine_segment_2").state == "off"
-    await call(hass, "switch", "turn_on", "switch.ilija_vitrine_blend_colours")
+    await call(hass, LIGHT, "turn_off", "light.vitrine_segment_2")
+    assert hass.states.get("light.vitrine_segment_2").state == "off"
+    await call(hass, "switch", "turn_on", "switch.vitrine_blend_colours")
     assert lamp.gradual == 1
-    await call(hass, "number", "set_value", "number.ilija_vitrine_music_sensitivity", value=30)
-    assert hass.states.get("number.ilija_vitrine_music_sensitivity").state == "30"
+    await call(hass, "number", "set_value", "number.vitrine_music_sensitivity", value=30)
+    assert hass.states.get("number.vitrine_music_sensitivity").state == "30"
 
 
 async def test_actions(hass, entry, lamp) -> None:
@@ -98,7 +98,7 @@ async def test_actions(hass, entry, lamp) -> None:
     await call(hass, DOMAIN, "play_music", STRIP, mode="Spectrum", rgb_color=[9, 8, 7])
     assert lamp.commands()[-1].hex() == "33051304630001090807"
     with pytest.raises(ServiceValidationError):
-        await call(hass, DOMAIN, "set_segments", "light.ilija_vitrine_segment_1", colors=[[1, 2, 3]])
+        await call(hass, DOMAIN, "set_segments", "light.vitrine_segment_1", colors=[[1, 2, 3]])
     with pytest.raises(vol.Invalid):
         await call(hass, DOMAIN, "set_segments", STRIP, colors=[[1, 2, 300]])
     with pytest.raises(HomeAssistantError):
@@ -113,7 +113,7 @@ async def test_failure_reaches_the_user(hass, entry, lamp) -> None:
 
 
 async def test_connection_switch(hass, entry, lamp) -> None:
-    switch = "switch.ilija_vitrine_bluetooth_connection"
+    switch = "switch.vitrine_bluetooth_connection"
     await call(hass, "switch", "turn_off", switch)
     assert not lamp.connected
     assert hass.states.get(STRIP).state == "unavailable" and hass.states.get(switch).state == "off"
