@@ -29,6 +29,7 @@ durch Automationen in Home Assistant.
 
 **HACS:** *⋮ → Benutzerdefinierte Repositories* → `https://github.com/Goliath1984/Govee_Bluetooth_HA`, Typ
 *Integration* → installieren → Home Assistant neu starten.
+Das geht nur, wenn das Repository öffentlich ist und die Integration im Hauptzweig liegt.
 
 **Von Hand:** `custom_components/govee_h6125` nach `/config/custom_components/` kopieren und neu starten.
 
