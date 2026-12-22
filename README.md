@@ -2,14 +2,15 @@
 
 Steuert den Govee-LED-Streifen H6125 direkt über Bluetooth – ohne Cloud und ohne Govee-Konto.
 
-> **Stand:** Version 0.1.3, getestet gegen Home Assistant 2026.10 mit einem simulierten Streifen. Der Test an einem
+> **Stand:** Version 0.1.4, getestet gegen Home Assistant 2026.10 mit einem simulierten Streifen. Der Test an einem
 > echten H6125 steht noch aus. Ausgelegt auf Hardware 3.x (z. B. 3.01.10 mit Firmware 3.04.37).
 
 ## Funktionen
 
 - **Streifen:** Ein/Aus, Helligkeit, Farbe, Farbtemperatur 2000–9000 K
 - **15 Segmente** als einzelne Lichter, dazu Farbverlauf zwischen den Segmenten
-- **240 Szenen** der App als Lichteffekte
+- **240 Szenen** der App als Lichteffekte, ganz oben dazu `Basis`: eine feste Farbkombination aus Grün, Blau, Lila und
+  Orange (`BASIS_COLORS` in `const.py`)
 - **11 Musikmodi** über das Mikrofon im Controller, als Effekte `Music: …`, mit einstellbarer Empfindlichkeit
 - **Eigene Effekte und Muster** über die Aktionen `play_diy`, `set_segments` und `play_music`
 - Änderungen am Streifen selbst (Taste) erscheinen auch in Home Assistant

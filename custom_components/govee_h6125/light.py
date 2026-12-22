@@ -21,7 +21,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import GoveeConfigEntry
 from . import protocol as p
-from .const import MUSIC_PREFIX
+from .const import BASIS_COLORS, BASIS_EFFECT, MUSIC_PREFIX
 from .device import GoveeH6125, Segment
 from .entity import GoveeEntity
 from .scenes import load_scenes
@@ -94,6 +94,7 @@ class GoveeStrip(_GoveeLight):
         self._scenes = load_scenes()
         self._scene_names = {scene.code: name for name, scene in self._scenes.items()}
         self._attr_effect_list = [
+            BASIS_EFFECT,
             EFFECT_OFF,
             *(MUSIC_PREFIX + name for name in p.MUSIC_MODES),
             *sorted(self._scenes),
@@ -124,7 +125,8 @@ class GoveeStrip(_GoveeLight):
         state = self.device.state
         match state.mode:
             case p.MODE_STATIC:
-                return EFFECT_OFF
+                shown = [segment.rgb if segment and segment.lit else None for segment in state.segments]
+                return BASIS_EFFECT if shown == BASIS_COLORS else EFFECT_OFF
             case p.MODE_SCENE:
                 return self._scene_names.get(state.effect_code or 0)
             case p.MODE_MUSIC if state.effect_code in p.MUSIC_NAMES:
@@ -141,6 +143,9 @@ class GoveeStrip(_GoveeLight):
                 if brightness is None:
                     return
             await self._run(self.device.turn_on(brightness=brightness, rgb=rgb, kelvin=kelvin))
+            return
+        if effect == BASIS_EFFECT:
+            await self._run(self.device.set_segments(BASIS_COLORS, brightness))
             return
         name = effect.removeprefix(MUSIC_PREFIX)
         if effect.startswith(MUSIC_PREFIX) and name in p.MUSIC_MODES:

@@ -18,7 +18,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.govee_h6125 import protocol as p
-from custom_components.govee_h6125.const import DOMAIN
+from custom_components.govee_h6125.const import BASIS_COLORS, DOMAIN
 from custom_components.govee_h6125.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import ADDRESS, NAME
@@ -59,7 +59,7 @@ async def test_entities(hass, entry) -> None:
     assert state.attributes["rgb_color"] == (255, 0, 0)
     assert state.attributes["brightness"] == 102
     assert state.attributes["effect"] == "off"
-    assert len(state.attributes["effect_list"]) == 1 + 11 + 240
+    assert len(state.attributes["effect_list"]) == 2 + 11 + 240
     assert hass.states.get("light.vitrine_segment_15").state == "on"
 
 
@@ -188,6 +188,7 @@ async def test_saved_colours_come_back(hass, entry, lamp) -> None:
     """A Home Assistant scene of the segments restores them after an effect, and from a dark strip."""
     segments = [f"light.vitrine_segment_{n}" for n in range(1, 16)]
     assert await async_setup_component(hass, "scene", {})
+    await hass.async_block_till_done()
     colors = [[0, 255, 0]] * 3 + [[0, 0, 255]] * 4 + [[128, 0, 255]] * 4 + [[255, 128, 0]] * 4
     await call(hass, DOMAIN, "set_segments", STRIP, colors=colors)
     await hass.services.async_call("scene", "create", {"scene_id": "x", "snapshot_entities": segments}, blocking=True)
@@ -203,3 +204,18 @@ async def test_saved_colours_come_back(hass, entry, lamp) -> None:
     assert await restored(), "after off"
     await call(hass, LIGHT, "turn_on", STRIP, effect="Sunrise")
     assert await restored(), "after an effect"
+
+
+async def test_basis_effect(hass, entry, lamp) -> None:
+    assert hass.states.get(STRIP).attributes["effect_list"][:2] == ["Basis", "off"]
+    await call(hass, LIGHT, "turn_on", STRIP, effect="Sunrise")
+    await call(hass, LIGHT, "turn_off", STRIP)
+    await call(hass, LIGHT, "turn_on", STRIP, effect="Basis")
+    assert lamp.on and lamp.mode[0] == p.MODE_STATIC
+    assert [tuple(segment[1:]) for segment in lamp.segments] == BASIS_COLORS
+    assert hass.states.get(STRIP).attributes["effect"] == "Basis"
+    await call(hass, LIGHT, "turn_on", STRIP, brightness=128)
+    assert hass.states.get(STRIP).attributes["effect"] == "Basis"
+    await call(hass, LIGHT, "turn_on", STRIP, effect="off")
+    assert len({tuple(segment[1:]) for segment in lamp.segments}) == 1
+    assert hass.states.get(STRIP).attributes["effect"] == "off"
