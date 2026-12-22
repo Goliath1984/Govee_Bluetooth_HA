@@ -1,0 +1,27 @@
+# Nur nötig, wenn das Bluetooth des Home-Assistant-Rechners nicht bis zum LED-Streifen reicht.
+# Der ESP32 (klassischer ESP32, S3 oder C3; kein ESP8266 und kein S2) steht dann nahe am Streifen und reicht
+# Bluetooth per WLAN an Home Assistant weiter. Die Integration bleibt unverändert.
+esphome:
+  name: bluetooth-proxy
+  friendly_name: Bluetooth Proxy
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+esp32_ble_tracker:
+
+bluetooth_proxy:
+  active: true  # Pflicht: Der Streifen braucht eine echte Verbindung, nicht nur Empfang.

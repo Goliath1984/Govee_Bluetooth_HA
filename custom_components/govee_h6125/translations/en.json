@@ -1,0 +1,112 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "description": "Do you want to set up {name}? Close the Govee app first: the strip accepts one Bluetooth connection."
+      },
+      "user": {
+        "data": {
+          "address": "LED strip"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This strip is already set up.",
+      "already_in_progress": "Setup of this strip is already in progress.",
+      "no_devices_found": "No H6125 found. Close the Govee app and check that the strip has power and is in range."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "light_count": "Number of ICs"
+        },
+        "data_description": {
+          "light_count": "Scales the music modes. 50 suits the full-length strip."
+        }
+      }
+    }
+  },
+  "entity": {
+    "light": {
+      "segment": {
+        "name": "Segment {number}"
+      }
+    },
+    "number": {
+      "music_sensitivity": {
+        "name": "Music sensitivity"
+      }
+    },
+    "switch": {
+      "gradual": {
+        "name": "Blend colours"
+      },
+      "connection": {
+        "name": "Bluetooth connection"
+      }
+    }
+  },
+  "services": {
+    "set_segments": {
+      "name": "Set segment colours",
+      "description": "Spreads up to 15 colours over the segments of the strip.",
+      "fields": {
+        "colors": {
+          "name": "Colours",
+          "description": "List of 1 to 15 RGB colours."
+        },
+        "layout": {
+          "name": "Layout",
+          "description": "Stretch the colours over the strip, or repeat them segment by segment."
+        },
+        "brightness_pct": {
+          "name": "Brightness",
+          "description": "Brightness of the strip."
+        }
+      }
+    },
+    "play_diy": {
+      "name": "Play DIY effect",
+      "description": "Plays an effect from the app's DIY editor with your own colours.",
+      "fields": {
+        "effect": {
+          "name": "Effect",
+          "description": "Kind of effect."
+        },
+        "colors": {
+          "name": "Colours",
+          "description": "List of 1 to 8 RGB colours; chase takes at most 3."
+        },
+        "speed": {
+          "name": "Speed",
+          "description": "Speed of the effect."
+        }
+      }
+    },
+    "play_music": {
+      "name": "Play music mode",
+      "description": "Reacts to sound through the microphone in the controller.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "Music mode."
+        },
+        "sensitivity": {
+          "name": "Music sensitivity",
+          "description": "Microphone sensitivity."
+        },
+        "calm": {
+          "name": "Calm",
+          "description": "Calmer variant; only for Rhythm."
+        },
+        "rgb_color": {
+          "name": "Colour",
+          "description": "Fixed colour instead of automatic ones; only for Rhythm, Spectrum and Rolling."
+        }
+      }
+    }
+  }
+}

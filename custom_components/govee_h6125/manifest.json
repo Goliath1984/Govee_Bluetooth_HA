@@ -1,0 +1,41 @@
+{
+  "domain": "govee_h6125",
+  "name": "Govee H6125",
+  "bluetooth": [
+    {
+      "local_name": "ihoment_H6125*",
+      "connectable": true
+    },
+    {
+      "local_name": "Govee_H6125*",
+      "connectable": true
+    },
+    {
+      "local_name": "Minger_H6125*",
+      "connectable": true
+    },
+    {
+      "local_name": "GBK_H6125*",
+      "connectable": true
+    },
+    {
+      "local_name": "GVH6125*",
+      "connectable": true
+    }
+  ],
+  "codeowners": [
+    "@Goliath1984"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
+  "documentation": "https://github.com/Goliath1984/Govee_Bluetooth_HA",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Goliath1984/Govee_Bluetooth_HA/issues",
+  "requirements": [
+    "bleak-retry-connector>=3.6.0"
+  ],
+  "version": "0.1.0"
+}

@@ -1,0 +1,112 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "description": "{name} einrichten? Schließe vorher die Govee-App: Der Streifen nimmt nur eine Bluetooth-Verbindung an."
+      },
+      "user": {
+        "data": {
+          "address": "LED-Streifen"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dieser Streifen ist bereits eingerichtet.",
+      "already_in_progress": "Dieser Streifen wird bereits eingerichtet.",
+      "no_devices_found": "Kein H6125 gefunden. Schließe die Govee-App und prüfe, ob der Streifen Strom hat und in Reichweite ist."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "light_count": "Anzahl der ICs"
+        },
+        "data_description": {
+          "light_count": "Skaliert die Musikmodi. 50 passt für den ungekürzten Streifen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "light": {
+      "segment": {
+        "name": "Segment {number}"
+      }
+    },
+    "number": {
+      "music_sensitivity": {
+        "name": "Musik-Empfindlichkeit"
+      }
+    },
+    "switch": {
+      "gradual": {
+        "name": "Farbverlauf"
+      },
+      "connection": {
+        "name": "Bluetooth-Verbindung"
+      }
+    }
+  },
+  "services": {
+    "set_segments": {
+      "name": "Segmentfarben setzen",
+      "description": "Verteilt bis zu 15 Farben auf die Segmente des Streifens.",
+      "fields": {
+        "colors": {
+          "name": "Farben",
+          "description": "Liste mit 1 bis 15 RGB-Farben."
+        },
+        "layout": {
+          "name": "Anordnung",
+          "description": "Farben über den Streifen strecken (stretch) oder Segment für Segment wiederholen (repeat)."
+        },
+        "brightness_pct": {
+          "name": "Helligkeit",
+          "description": "Helligkeit des Streifens."
+        }
+      }
+    },
+    "play_diy": {
+      "name": "DIY-Effekt abspielen",
+      "description": "Spielt einen Effekt aus dem DIY-Editor der App mit eigenen Farben.",
+      "fields": {
+        "effect": {
+          "name": "Effekt",
+          "description": "Art des Effekts."
+        },
+        "colors": {
+          "name": "Farben",
+          "description": "Liste mit 1 bis 8 RGB-Farben; chase nimmt höchstens 3."
+        },
+        "speed": {
+          "name": "Geschwindigkeit",
+          "description": "Geschwindigkeit des Effekts."
+        }
+      }
+    },
+    "play_music": {
+      "name": "Musikmodus abspielen",
+      "description": "Reagiert über das Mikrofon im Controller auf Geräusche.",
+      "fields": {
+        "mode": {
+          "name": "Modus",
+          "description": "Musikmodus."
+        },
+        "sensitivity": {
+          "name": "Musik-Empfindlichkeit",
+          "description": "Empfindlichkeit des Mikrofons."
+        },
+        "calm": {
+          "name": "Ruhig",
+          "description": "Ruhigere Variante; nur für Rhythm."
+        },
+        "rgb_color": {
+          "name": "Farbe",
+          "description": "Feste Farbe statt automatischer Farben; nur für Rhythm, Spectrum und Rolling."
+        }
+      }
+    }
+  }
+}
