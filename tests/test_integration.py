@@ -177,7 +177,7 @@ async def test_several_segments_at_once(hass, entry, lamp) -> None:
     group = [f"light.vitrine_segment_{n}" for n in (1, 2, 3)]
     await call(hass, LIGHT, "turn_off", STRIP)
     await call(hass, LIGHT, "turn_on", group, rgb_color=[0, 255, 0])
-    assert [segment[0] for segment in lamp.segments] == [100] * 3 + [0] * 12
-    assert all(segment[1:] == [0, 255, 0] for segment in lamp.segments[:3])
+    assert [segment[1:] for segment in lamp.segments] == [[0, 255, 0]] * 3 + [[0, 0, 0]] * 12
     await call(hass, LIGHT, "turn_off", group)
-    assert [segment[0] for segment in lamp.segments] == [0] * 15
+    assert not lamp.on and all(segment[1:] == [0, 0, 0] for segment in lamp.segments)
+    assert hass.states.get(STRIP).state == "off"

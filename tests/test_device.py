@@ -103,15 +103,37 @@ async def test_segment_on_a_dark_strip_lights_alone(device, lamp) -> None:
     await device.turn_off()
     await device.set_segment(3, rgb=(0, 255, 0), brightness=50)
     assert lamp.on
-    assert [segment[0] for segment in lamp.segments] == [0, 0, 0, 50] + [0] * 11
-    assert lamp.segments[3][1:] == [0, 255, 0]
+    assert lamp.segments[3] == [50, 0, 255, 0]
+    assert all(segment[1:] == [0, 0, 0] for n, segment in enumerate(lamp.segments) if n != 3)
 
 
 async def test_strip_comes_back_after_all_segments_were_switched_off(device, lamp) -> None:
+    await device.set_segment(4, rgb=(0, 0, 255), brightness=30)
+    before = [list(segment) for segment in lamp.segments]
+    for index in range(p.SEGMENT_COUNT):
+        assert lamp.on
+        await device.turn_off_segment(index)
+    assert not lamp.on and all(segment[1:] == [0, 0, 0] for segment in lamp.segments)
+    async with device._lock:
+        await device._read_segments()
+    await device.turn_on()
+    assert lamp.on and [segment[1:] for segment in lamp.segments] == [segment[1:] for segment in before]
+
+
+async def test_segment_comes_back_in_its_colour(device, lamp) -> None:
+    await device.set_segment(4, rgb=(0, 0, 255), brightness=30)
+    await device.turn_off_segment(4)
+    assert lamp.segments[4][1:] == [0, 0, 0] and lamp.segments[3] == [100, 255, 0, 0]
+    await device.set_segment(4)
+    assert lamp.segments[4] == [30, 0, 0, 255]
+
+
+async def test_colour_brings_back_segments_left_at_zero_brightness(device, lamp) -> None:
     for index in range(p.SEGMENT_COUNT):
         await device.set_segment(index, brightness=0)
-    await device.turn_on()
-    assert all(segment[0] == 100 for segment in lamp.segments)
+    await device.play_scene(load_scenes()["Sunrise"])
+    await device.turn_on(rgb=(0, 0, 255))
+    assert all(segment == [100, 0, 0, 255] for segment in lamp.segments)
 
 
 async def test_segments_group_equal_colours(device, lamp) -> None:

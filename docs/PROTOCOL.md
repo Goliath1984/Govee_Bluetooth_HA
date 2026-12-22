@@ -42,6 +42,9 @@ Jeder Frame hat 20 Byte: Inhalt, Nullen, zuletzt das XOR aller Bytes davor. `33`
 
 Die Maske hat ein Bit je Segment, Bit 0 = Segment 1; alle 15 = `FF 7F`.
 
+An Hardware 3.01.10 beobachtet: Bei Segmenthelligkeit 0 glimmen die LEDs weiter. Ein Segment wird deshalb mit der Farbe
+`00 00 00` ausgeschaltet.
+
 ## Abfragen
 
 `AA 01` Strom, `AA 04` Helligkeit, `AA 05 01` Modus, `AA 06` Firmware, `AA 07 03` Hardware, `AA A3` Farbverlauf,

@@ -45,6 +45,10 @@ class Segment:
     brightness: int
     rgb: p.Rgb
 
+    @property
+    def lit(self) -> bool:
+        return self.brightness > 0 and self.rgb != p.BLACK
+
 
 @dataclass
 class State:
@@ -58,6 +62,15 @@ class State:
     kelvin: int | None = None
     gradual: bool | None = None
     segments: list[Segment | None] = field(default_factory=lambda: [None] * p.SEGMENT_COUNT)
+
+    @property
+    def all_dark(self) -> bool:
+        """Whether every segment was switched off by itself; an effect lights them regardless."""
+        return self.mode == p.MODE_STATIC and self.segments_dark
+
+    @property
+    def segments_dark(self) -> bool:
+        return all(segment is not None and not segment.lit for segment in self.segments)
 
 
 class GoveeH6125:
@@ -87,6 +100,7 @@ class GoveeH6125:
         self._next_state = self._next_segments = 0.0
         self._upload_kind = 0
         self._last_music: tuple[int, bool, p.Rgb | None] | None = None
+        self._colors: list[p.Rgb | None] = [None] * p.SEGMENT_COUNT  # last visible ones; dark segments are black
 
     # --- observers ---------------------------------------------------------------------------------------------------
 
@@ -313,14 +327,19 @@ class GoveeH6125:
                 first = (data[2] - 1) * p.SEGMENTS_PER_PAGE
                 for n in range(p.SEGMENTS_PER_PAGE):
                     level, *rgb = data[3 + 4 * n : 7 + 4 * n]
-                    state.segments[first + n] = Segment(min(100, level), (rgb[0], rgb[1], rgb[2]))
+                    self._set_segment(first + n, min(100, level), (rgb[0], rgb[1], rgb[2]))
                 if state.mode == p.MODE_STATIC and data[2] == p.SEGMENT_PAGES:
                     self._derive_color()
+
+    def _set_segment(self, index: int, brightness: int, rgb: p.Rgb) -> None:
+        self.state.segments[index] = Segment(brightness, rgb)
+        if rgb != p.BLACK:
+            self._colors[index] = rgb
 
     def _derive_color(self) -> None:
         """The strip has one colour when all its segments agree; otherwise keep the last one."""
         colors = {segment.rgb for segment in self.state.segments if segment is not None}
-        if len(colors) == 1 and (rgb := colors.pop()) != (0, 0, 0):
+        if len(colors) == 1 and (rgb := colors.pop()) != p.BLACK:
             self.state.rgb, self.state.kelvin = rgb, p.rgb_to_kelvin(rgb)
 
     async def _query(self, domain: int, argument: int = 0) -> bool:
@@ -435,8 +454,8 @@ class GoveeH6125:
         mask = int.from_bytes(data[12:14], "little")
         for index, segment in enumerate(self.state.segments):
             if mask >> index & 1:
-                self.state.segments[index] = Segment(segment.brightness if segment else 100, rgb)
-        if mask == p.ALL_SEGMENTS:
+                self._set_segment(index, segment.brightness if segment else 100, rgb)
+        if mask == p.ALL_SEGMENTS and rgb != p.BLACK:
             self.state.rgb, self.state.kelvin = rgb, kelvin
 
     def _static_brightness(self, data: bytes) -> None:
@@ -463,12 +482,18 @@ class GoveeH6125:
             frames.append(p.color(rgb))
         elif kelvin is not None:
             frames.append(p.color_temperature(kelvin))
-        segments = self.state.segments
-        if (self.state.mode == p.MODE_STATIC or rgb is not None or kelvin is not None) and all(
-            segment is not None and segment.brightness == 0 for segment in segments
-        ):
-            frames.append(p.segment_brightness(100, p.ALL_SEGMENTS))  # every segment was switched off by itself
+        colored = rgb is not None or kelvin is not None
+        if self.state.all_dark or (colored and self.state.segments_dark):
+            if not colored:
+                frames += self._restore_colors()
+            frames.append(p.segment_brightness(100, p.ALL_SEGMENTS))
         await self.send(frames)
+
+    def _restore_colors(self) -> list[bytes]:
+        colors = [color or self.state.rgb for color in self._colors]
+        if self.state.kelvin and set(colors) == {self.state.rgb}:
+            return [p.color_temperature(self.state.kelvin)]
+        return _color_frames(colors)
 
     async def turn_off(self) -> None:
         await self.send([p.power(False)])
@@ -511,21 +536,33 @@ class GoveeH6125:
         await self.send([*self._power_on(), *p.diy_upload(effect, speed, colors), p.diy(DIY_SLOT)])
 
     async def set_segment(self, index: int, *, brightness: int | None = None, rgb: p.Rgb | None = None) -> None:
-        """Change one zero-based segment. On a dark strip only this segment lights up."""
+        """Light one zero-based segment. On a dark strip only this segment lights up."""
         mask = 1 << index
 
         def frames() -> Iterable[bytes]:
             # Runs while the connection is locked: segments switched together must see each other's changes.
             current = self.state.segments[index]
-            level = brightness
+            color, level = rgb, brightness
+            if color is None and current is not None and current.rgb == p.BLACK:
+                color = self._colors[index] or self.state.rgb
             if level is None:
                 level = current.brightness if current is not None and current.brightness else 100
             if not self.state.on:
                 yield p.power(True)
-                yield p.segment_brightness(0, p.ALL_SEGMENTS ^ mask)
-            if rgb is not None:
-                yield p.color(rgb, mask)
+                yield p.color(p.BLACK, p.ALL_SEGMENTS ^ mask)
+            if color is not None:
+                yield p.color(color, mask)
             yield p.segment_brightness(level, mask)
+
+        await self.send(frames())
+
+    async def turn_off_segment(self, index: int) -> None:
+        """Paint one segment black: at 0 % brightness its LEDs still glow. The last one switches the strip off."""
+
+        def frames() -> Iterable[bytes]:
+            yield p.color(p.BLACK, 1 << index)
+            if self.state.all_dark:
+                yield p.power(False)
 
         await self.send(frames())
 
@@ -536,15 +573,20 @@ class GoveeH6125:
         frames = self._power_on()
         if brightness is not None:
             frames.append(p.brightness(max(1, brightness)))
-        frames += [
-            p.color(rgb, p.segment_mask(n for n, other in enumerate(colors) if other == rgb))
-            for rgb in dict.fromkeys(colors)
-        ]
+        frames += _color_frames(colors)
         frames.append(p.segment_brightness(100, p.ALL_SEGMENTS))
         await self.send(frames)
 
     async def set_gradual(self, on: bool) -> None:
         await self.send([p.gradual(on)])
+
+
+def _color_frames(colors: Sequence[p.Rgb]) -> list[bytes]:
+    """One command per different colour."""
+    return [
+        p.color(rgb, p.segment_mask(n for n, other in enumerate(colors) if other == rgb))
+        for rgb in dict.fromkeys(colors)
+    ]
 
 
 def _text(data: bytes) -> str | None:

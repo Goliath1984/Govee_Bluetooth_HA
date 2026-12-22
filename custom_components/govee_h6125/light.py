@@ -192,7 +192,7 @@ class GoveeSegment(_GoveeLight):
         state = self.device.state
         segment = state.segments[self._index]
         # While an effect runs, the stored segment state does not say what is lit.
-        return state.on and (state.mode != p.MODE_STATIC or segment is None or segment.brightness > 0)
+        return state.on and (state.mode != p.MODE_STATIC or segment is None or segment.lit)
 
     @property
     def brightness(self) -> int | None:
@@ -210,4 +210,4 @@ class GoveeSegment(_GoveeLight):
 
     async def async_turn_off(self, **_kwargs: Any) -> None:
         if self.device.state.on:
-            await self._run(self.device.set_segment(self._index, brightness=0))
+            await self._run(self.device.turn_off_segment(self._index))
