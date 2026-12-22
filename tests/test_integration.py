@@ -170,3 +170,14 @@ async def test_flows(hass, lamp) -> None:
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["reason"] == "no_devices_found"
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_several_segments_at_once(hass, entry, lamp) -> None:
+    """A light group switches its members in one call; on a dark strip they must not darken each other."""
+    group = [f"light.vitrine_segment_{n}" for n in (1, 2, 3)]
+    await call(hass, LIGHT, "turn_off", STRIP)
+    await call(hass, LIGHT, "turn_on", group, rgb_color=[0, 255, 0])
+    assert [segment[0] for segment in lamp.segments] == [100] * 3 + [0] * 12
+    assert all(segment[1:] == [0, 255, 0] for segment in lamp.segments[:3])
+    await call(hass, LIGHT, "turn_off", group)
+    assert [segment[0] for segment in lamp.segments] == [0] * 15

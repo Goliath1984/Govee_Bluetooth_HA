@@ -2,7 +2,7 @@
 
 Steuert den Govee-LED-Streifen H6125 direkt über Bluetooth – ohne Cloud und ohne Govee-Konto.
 
-> **Stand:** Version 0.1.0, getestet gegen Home Assistant 2026.10 mit einem simulierten Streifen. Der Test an einem
+> **Stand:** Version 0.1.1, getestet gegen Home Assistant 2026.10 mit einem simulierten Streifen. Der Test an einem
 > echten H6125 steht noch aus. Ausgelegt auf Hardware 3.x (z. B. 3.01.10 mit Firmware 3.04.37).
 
 ## Funktionen

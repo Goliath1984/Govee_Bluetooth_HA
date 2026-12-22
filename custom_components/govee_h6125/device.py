@@ -513,16 +513,21 @@ class GoveeH6125:
     async def set_segment(self, index: int, *, brightness: int | None = None, rgb: p.Rgb | None = None) -> None:
         """Change one zero-based segment. On a dark strip only this segment lights up."""
         mask = 1 << index
-        frames = []
-        current = self.state.segments[index]
-        if not self.state.on:
-            frames = [p.power(True), p.segment_brightness(0, p.ALL_SEGMENTS ^ mask)]
-        if rgb is not None:
-            frames.append(p.color(rgb, mask))
-        if brightness is None:
-            brightness = current.brightness if current is not None and current.brightness else 100
-        frames.append(p.segment_brightness(brightness, mask))
-        await self.send(frames)
+
+        def frames() -> Iterable[bytes]:
+            # Runs while the connection is locked: segments switched together must see each other's changes.
+            current = self.state.segments[index]
+            level = brightness
+            if level is None:
+                level = current.brightness if current is not None and current.brightness else 100
+            if not self.state.on:
+                yield p.power(True)
+                yield p.segment_brightness(0, p.ALL_SEGMENTS ^ mask)
+            if rgb is not None:
+                yield p.color(rgb, mask)
+            yield p.segment_brightness(level, mask)
+
+        await self.send(frames())
 
     async def set_segments(self, colors: Sequence[p.Rgb], brightness: int | None = None) -> None:
         """Give every segment its colour, with one command per different colour."""
